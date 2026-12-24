@@ -59,11 +59,11 @@ import { W, H, WW, WH } from "./consts.js";
             this.speed = rand(0.7, 2) / 100;
         }
 
-        calcX(now = Date.now()) {
+        calcX(now) {
             return this.a * Math.sin(this.calcY(now) / this.b) + this.c;
         }
 
-        calcY(now = Date.now()) {
+        calcY(now) {
             const dt = now - this.time;
             return H - dt * this.speed;
         }
@@ -72,44 +72,40 @@ import { W, H, WW, WH } from "./consts.js";
     const MAX_SNOW = 1000;
     const snowDatas = Array.from({ length: MAX_SNOW }, () => new SnowData());
     const snowUsings = Array.from({ length: MAX_SNOW }, () => 0);
-    let lastSnowTime = Date.now() - 200 * 100;
+    let snowTime = 0;
     const snowAnim = () => {
         Draw.clear(snow, 0, 0, W-1, H-1);
 
-        const elapsed = Date.now() - lastSnowTime;
-        lastSnowTime = Date.now();
+        snowTime += 100;
 
-        const delayed = Math.min(Math.round(elapsed / 100) - 1, 200);
-
-        for (let d = delayed; d >= 0; d--) {
-            let cnt = Math.round(rand(0, 5));
-            const curTime = Date.now() - d * 100;
-            for (let i = 0; i < MAX_SNOW; i++) {
-                if (snowUsings[i] == 0 && cnt > 0) {
-                    snowUsings[i] = 1;
-                    snowDatas[i].randomize();
-                    snowDatas[i].time = curTime;
-                    cnt -= 1;
-                }
-
-                if (snowUsings[i] == 1) {
-                    let x = Math.round(snowDatas[i].calcX(curTime));
-                    let y = Math.round(snowDatas[i].calcY(curTime));
-                    if (y < 0) {
-                        snowUsings[i] = 0;
-                        continue;
-                    }
-                    if (d == 0) Draw.drawCircle(snow, x, y, snowDatas[i].size, RGB.rgb(255, 255, 255, snowDatas[i].opacity * 255));
-                }
+        let cnt = Math.round(rand(0, 5));
+        for (let i = 0; i < MAX_SNOW; i++) {
+            if (snowUsings[i] == 0 && cnt > 0) {
+                snowUsings[i] = 1;
+                snowDatas[i].randomize();
+                snowDatas[i].time = snowTime;
+                cnt -= 1;
             }
 
-            if (cnt > 0) {
-                console.log(`not enough snow! ${cnt} left`);
+            if (snowUsings[i] == 1) {
+                let x = Math.round(snowDatas[i].calcX(snowTime));
+                let y = Math.round(snowDatas[i].calcY(snowTime));
+                if (y < 0) {
+                    snowUsings[i] = 0;
+                    continue;
+                }
+                Draw.drawCircle(snow, x, y, snowDatas[i].size, RGB.rgb(255, 255, 255, snowDatas[i].opacity * 255));
             }
+        }
+
+        if (cnt > 0) {
+            console.log(`not enough snow! ${cnt} left`);
         }
     };
     setInterval(snowAnim, 100);
-    snowAnim();
+    for (let i = 0; i < 200; i++) {
+        snowAnim();   
+    }
 
 
 
